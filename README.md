@@ -58,7 +58,7 @@ Install the hub wherever you install a mod that uses it: such a mod names `webhu
 
 - **Folders.** Each folder group shows how many of its sessions are live; a folder with a live session comes first. Press a folder's name to fold it. The **Folders / Status** switch under the search goes back to grouping by live and ended sessions.
 - **Side panel.** The button next to «Claude Hub» hides the panel, and the button in the page's header (or on the home page) brings it back; `[` does both. The hub remembers the panel, the grouping and the folded folders.
-- **Pages of mods you turned off** go by themselves: when a session starts or reloads its plugins (`/reload-plugins`), a page of its own that none of its mods registers again within a minute and that nobody listens to is removed.
+- **Pages of mods you turned off** go by themselves: when a session starts or reloads its plugins (`/reload-plugins`), a page of its own of a mod it no longer loads, that nobody listens to, is removed within seconds.
 
 ### Claude Code on a remote server
 
@@ -91,7 +91,7 @@ The full contract is in `types/index.d.ts`, `server/static/hub.js` and [`skills/
 
 ## Where the data lives
 
-Pages and their state are kept in `~/.claude/mods-data/webhub/pages` (under `$CLAUDE_CONFIG_DIR` when set), one file per page. A page of an ended session stays in the list until you remove it (✕); pages unchanged for 30 days are dropped when the server restarts. A page of a mod the session no longer loads is removed a minute after the session starts or reloads its plugins.
+Pages and their state are kept in `~/.claude/mods-data/webhub/pages` (under `$CLAUDE_CONFIG_DIR` when set), one file per page. A page of an ended session stays in the list until you remove it (✕); pages unchanged for 30 days are dropped when the server restarts. A page of a mod the session no longer loads is removed within seconds after the session starts or reloads its plugins.
 
 The server answers only on `127.0.0.1`. It has no login: anyone who can reach that port on the machine can see the pages and press their buttons.
 
