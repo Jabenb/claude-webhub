@@ -3,7 +3,7 @@ import type { Register } from 'claude-code'
 import type { Webhub, WebhubAction, WebhubScope } from '../types'
 
 /** What this plugin needs of the server; a running container whose number is lower is replaced. Kept equal to `API` in server/server.mjs. */
-export const SERVER_API = 7
+export const SERVER_API = 8
 const CONTAINER = 'claude-webhub'
 const IMAGE = 'node:20-alpine'
 const COMMAND = 'hub'

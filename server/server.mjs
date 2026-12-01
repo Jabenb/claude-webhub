@@ -5,7 +5,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 /** Raised when the mod must replace a running server: the mod restarts a container whose number is lower than its own. */
-const API = 7
+const API = 8
 const PORT = Number(process.env.PORT ?? 7777)
 const DATA = process.env.WEBHUB_DATA ?? '/data'
 const STATIC = path.join(path.dirname(fileURLToPath(import.meta.url)), 'static')

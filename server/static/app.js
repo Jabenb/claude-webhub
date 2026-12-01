@@ -72,9 +72,12 @@
       ? [t('goesTo') + ' «' + nameOf(activeOf(entry) ?? {}) + '»', entry.sessions.length > 1 ? entry.sessions.length + ' ' + t('sessionsLive') : ''].filter(Boolean).join(' · ')
       : [t('noListener'), ago(entry.updatedAt)].join(' · '))
     : [entry.title ? entry.label : '', entry.id.slice(0, 8), entry.online ? '' : ago(entry.updatedAt)].filter(Boolean).join(' · ')
-  /** The folder a session works in: its project's root, else the last folders of where it runs. */
-  const folderOf = entry => entry.project || entry.label || ''
-  const folderName = folder => folder === '' ? t('noFolder') : folder.split('/').filter(Boolean).slice(-2).join('/')
+  /**
+   * The folder a session works in, by the last two folders of its project's root, else of where it runs: a session the hub
+   * knew before it was told the root falls in the same group as the newer ones of that project.
+   */
+  const folderOf = entry => (entry.project || entry.label || '').split('/').filter(Boolean).slice(-2).join('/')
+  const folderName = folder => folder === '' ? t('noFolder') : folder
   /** [label, entries, key]: a key makes a group that folds; by folder, a folder with a live session comes first, then the one used last. */
   const groupsOf = list => {
     const shared = [[t('global'), list.filter(entry => entry.kind === 'global')], [t('projects'), list.filter(entry => entry.kind === 'project')]]
@@ -112,7 +115,7 @@
     const group = (label, items, key) => items.length === 0 ? '' :
       (key === undefined
         ? '<div class="group-label">' + esc(label) + '<span class="count">' + items.length + '</span></div>'
-        : '<button class="group-label folder' + (folded.has(key) ? ' folded' : '') + '" data-fold="' + esc(key) + '" title="' + esc(key.slice(2)) + '"><span class="chev">▾</span><span class="folder-name">' + esc(label) + '</span>' +
+        : '<button class="group-label folder' + (folded.has(key) ? ' folded' : '') + '" data-fold="' + esc(key) + '"><span class="chev">▾</span><span class="folder-name">' + esc(label) + '</span>' +
           (items.some(one => one.online) ? '<span class="live-count"><span class="dot on"></span>' + items.filter(one => one.online).length + '</span>' : '') + '<span class="count">' + items.length + '</span></button>') +
       (key !== undefined && folded.has(key) ? '' : items.map(session =>
         '<div class="session"><div class="session-head"><span class="dot' + (session.online ? ' on' : '') + (isProject(session) ? ' project' : '') + '"></span>' +
@@ -137,7 +140,7 @@
       '</div></article>'
     const section = (label, items, key) => items.length === 0 ? '' :
       (key === undefined ? '<div class="section-label">' + esc(label) + '</div>'
-        : '<button class="section-label folder' + (folded.has(key) ? ' folded' : '') + '" data-fold="' + esc(key) + '" title="' + esc(key.slice(2)) + '"><span class="chev">▾</span>' + esc(label) + '<span class="count">' + items.length + '</span></button>') +
+        : '<button class="section-label folder' + (folded.has(key) ? ' folded' : '') + '" data-fold="' + esc(key) + '"><span class="chev">▾</span>' + esc(label) + '<span class="count">' + items.length + '</span></button>') +
       (key !== undefined && folded.has(key) ? '' : items.map(card).join(''))
     el('home').innerHTML = '<div class="home-inner"><button class="icon-btn burger" data-menu type="button" aria-label="' + esc(t('menu')) + '">☰</button>' +
       '<button class="icon-btn side-show" data-side-show type="button" title="' + esc(t('showSide')) + '">' + SIDE_SHOW + '</button>' +
