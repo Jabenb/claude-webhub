@@ -5,7 +5,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 /** Raised when the mod must replace a running server: the mod restarts a container whose number is lower than its own. */
-const API = 9
+const API = 10
 const PORT = Number(process.env.PORT ?? 7777)
 const DATA = process.env.WEBHUB_DATA ?? '/data'
 const STATIC = path.join(path.dirname(fileURLToPath(import.meta.url)), 'static')
@@ -13,11 +13,11 @@ const PULL_WAIT_MS = 8_000
 const ONLINE_MS = 12_000
 const KEEP_MS = 30 * 24 * 60 * 60 * 1000
 /**
- * How long after a session's plugins load its mods have to open or listen to their pages. After that, a live session's own
- * page of a mod that did not use the hub within the last minute, and that nobody listens to, is of a mod it no longer
- * loads (turned off, then /reload-plugins or a restart), and goes.
+ * A live session's own page of a mod that did not use the hub within the last minute, and that nobody listens to, is of a
+ * mod it no longer loads (turned off, then /reload-plugins or a restart), and goes. No wait after the load: the session
+ * tells its mods once they all started, and a mod that opens its page later only finds it again then.
  */
-const CLAIM_MS = Number(process.env.WEBHUB_CLAIM_MS ?? 60_000)
+const CLAIM_MS = Number(process.env.WEBHUB_CLAIM_MS ?? 0)
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json' }
 
