@@ -5,7 +5,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 /** Raised when the mod must replace a running server: the mod restarts a container whose number is lower than its own. */
-const API = 8
+const API = 9
 const PORT = Number(process.env.PORT ?? 7777)
 const DATA = process.env.WEBHUB_DATA ?? '/data'
 const STATIC = path.join(path.dirname(fileURLToPath(import.meta.url)), 'static')
@@ -13,8 +13,9 @@ const PULL_WAIT_MS = 8_000
 const ONLINE_MS = 12_000
 const KEEP_MS = 30 * 24 * 60 * 60 * 1000
 /**
- * How long after a session starts (or reloads its plugins) its mods have to register their pages again: a page of its own
- * that none did and that nobody listens to belongs to a mod the session no longer loads, and goes.
+ * How long after a session's plugins load its mods have to open or listen to their pages. After that, a live session's own
+ * page of a mod that did not use the hub within the last minute, and that nobody listens to, is of a mod it no longer
+ * loads (turned off, then /reload-plugins or a restart), and goes.
  */
 const CLAIM_MS = Number(process.env.WEBHUB_CLAIM_MS ?? 60_000)
 
@@ -26,7 +27,11 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
  * A page of the whole machine is placed at `global`: every session of the mod listens to it, as to a project page.
  */
 const pages = new Map()
-/** session id -> { title, label, project, seenAt, activeAt, startedAt } (project: the root it works in; startedAt: when its plugins last loaded, 0 when not known) */
+/**
+ * session id -> { title, label, project, seenAt, activeAt, loadedAt, mods }: project, the root it works in; loadedAt, when
+ * its plugins last loaded (0 until it says); mods, the mods that used the hub within the last minute. Told again every
+ * 20 s, so a restart of the hub loses nothing.
+ */
 const sessions = new Map()
 const indexClients = new Set()
 let actionNo = Date.now()
@@ -91,7 +96,7 @@ const paramsOf = url => Object.fromEntries(['mod', 'session', 'scope', 'project'
 
 const sessionOf = id => {
   if (!sessions.has(id)) {
-    sessions.set(id, { title: '', label: '', project: '', seenAt: 0, activeAt: 0, startedAt: 0 })
+    sessions.set(id, { title: '', label: '', project: '', seenAt: 0, activeAt: 0, loadedAt: 0, mods: new Set() })
   }
 
   return sessions.get(id)
@@ -496,7 +501,7 @@ const server = http.createServer(async (req, res) => {
 
       if (url.pathname === '/api/page') {
         const page = placedOf(body)
-        Object.assign(page, { title: body.title ?? page.title, icon: body.icon ?? page.icon, html: body.html ?? page.html, updatedAt: Date.now(), claimedAt: Date.now() })
+        Object.assign(page, { title: body.title ?? page.title, icon: body.icon ?? page.icon, html: body.html ?? page.html, updatedAt: Date.now() })
         touchSession(body)
         save(page)
         broadcast(page, 'reload', {})
@@ -522,8 +527,8 @@ const server = http.createServer(async (req, res) => {
       }
 
       if (url.pathname === '/api/session') {
-        if (body.isStart === true && isName(body.session)) {
-          sessionOf(body.session).startedAt = Date.now()
+        if (Array.isArray(body.mods) && Number.isFinite(Number(body.loadedAgoMs)) && isName(body.session)) {
+          Object.assign(sessionOf(body.session), { loadedAt: Date.now() - Math.max(0, Number(body.loadedAgoMs)), mods: new Set(body.mods.filter(isName)) })
         }
 
         if (touchSession(body)) {
@@ -577,13 +582,13 @@ const server = http.createServer(async (req, res) => {
   }
 })
 
-/** Drops the pages of mods a session no longer loads: its own pages none of its mods registered again since it started. */
+/** Drops the pages of mods a session no longer loads: its own pages of mods that did not use the hub since its plugins loaded. */
 const dropUnclaimed = () => {
   const now = Date.now()
   const gone = [...pages.values()].filter(page => {
-    const startedAt = page.scope === 'session' ? (sessions.get(page.session)?.startedAt ?? 0) : 0
+    const known = page.scope === 'session' ? sessions.get(page.session) : undefined
 
-    return startedAt > 0 && now - startedAt > CLAIM_MS && (page.claimedAt ?? 0) < startedAt && !isOnline(page)
+    return known !== undefined && known.loadedAt > 0 && now - known.loadedAt > CLAIM_MS && !known.mods.has(page.mod) && !isOnline(page)
   })
 
   gone.forEach(forget)
