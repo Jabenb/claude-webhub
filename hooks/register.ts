@@ -3,7 +3,7 @@ import type { Register } from 'claude-code'
 import type { Webhub, WebhubAction, WebhubScope } from '../types'
 
 /** What this plugin needs of the server; a running container whose number is lower is replaced. Kept equal to `API` in server/server.mjs. */
-export const SERVER_API = 5
+export const SERVER_API = 6
 const CONTAINER = 'claude-webhub'
 const IMAGE = 'node:20-alpine'
 const COMMAND = 'hub'
@@ -52,7 +52,7 @@ let failedAt = 0
 const isCurrent = (health: Answer): boolean => health !== null && Number(health.api) >= SERVER_API && health.staticOk !== false
 
 /** What the session's own hooks use of the server, set while `$` is built: the closures there hold the engine's nouns. */
-let own: { ensure: () => Promise<boolean>; announce: () => Promise<void>; activity: () => Promise<void> } | null = null
+let own: { ensure: () => Promise<boolean>; announce: (isStart?: boolean) => Promise<void>; activity: () => Promise<void> } | null = null
 
 export const register: Register = (on, options) => {
   const hub = addressesOf(options)
@@ -214,10 +214,13 @@ export const register: Register = (on, options) => {
       },
     }
 
-    /** Tells the hub the session's name again: the app names a chat after its first turns, and the person may rename it. */
-    const announce = async (): Promise<void> => {
+    /**
+     * Tells the hub the session's name again: the app names a chat after its first turns, and the person may rename it.
+     * `isStart`: the session's plugins have just loaded, so its pages that no mod registers again soon are of mods it no longer has.
+     */
+    const announce = async (isStart = false): Promise<void> => {
       const who = await identify()
-      await request('POST', '/api/session', { session: who.session, label: who.label, sessionTitle: who.title })
+      await request('POST', '/api/session', { session: who.session, label: who.label, sessionTitle: who.title, ...(isStart ? { isStart: true } : {}) })
     }
 
     /** Tells the hub the person wrote in this session: a project page's presses go to the live session written in last. */
@@ -232,12 +235,13 @@ export const register: Register = (on, options) => {
   })
 
   on('session.start', async ($, e, next) => {
+    /** Before the other mods start: the pages they register from here on count as theirs again. */
+    if ((await own?.ensure()) === true) {
+      await own?.announce(true)
+    }
+
     const result = await next(e)
     await $.command.register({ name: COMMAND, description: 'Show the address of the hub with the pages of your mods' })
-
-    if ((await own?.ensure()) === true) {
-      await own?.announce()
-    }
 
     $.clock.every(TITLE_EVERY_MS, () => void own?.announce().catch(() => undefined))
 
