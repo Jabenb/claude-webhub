@@ -10,15 +10,19 @@
 <body>
   <div class="app" id="app">
     <aside class="side" id="side">
-      <a class="brand" href="#/">
-        <img src="/icon.svg" alt="" width="28" height="28">
-        <span class="brand-name">Claude Hub</span>
-        <span class="conn" id="conn" title=""></span>
-      </a>
+      <div class="side-top">
+        <a class="brand" href="#/">
+          <img src="/icon.svg" alt="" width="28" height="28">
+          <span class="brand-name">Claude Hub</span>
+          <span class="conn" id="conn" title=""></span>
+        </a>
+        <button class="icon-btn side-hide" id="sideHide" type="button"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><rect x="3" y="4" width="14" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 4v12" stroke="currentColor" stroke-width="1.6"/><path d="m13.5 8-2 2 2 2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
       <label class="search">
         <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><circle cx="9" cy="9" r="6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m14 14 4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
         <input id="search" type="search" autocomplete="off">
       </label>
+      <div class="seg grouping" id="grouping" role="group"></div>
       <nav class="nav" id="nav"></nav>
       <div class="side-foot">
         <div class="seg" id="langs" role="group"></div>
@@ -31,6 +35,7 @@
       <section class="view" id="view" hidden>
         <header class="bar">
           <button class="icon-btn burger" id="burger" type="button" aria-label="menu">☰</button>
+          <button class="icon-btn side-show" data-side-show type="button"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><rect x="3" y="4" width="14" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 4v12" stroke="currentColor" stroke-width="1.6"/><path d="m11.5 8 2 2-2 2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           <span class="avatar" id="viewIcon"></span>
           <div class="bar-text">
             <div class="bar-title" id="viewTitle"></div>

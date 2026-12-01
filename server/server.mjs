@@ -5,7 +5,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 /** Raised when the mod must replace a running server: the mod restarts a container whose number is lower than its own. */
-const API = 6
+const API = 7
 const PORT = Number(process.env.PORT ?? 7777)
 const DATA = process.env.WEBHUB_DATA ?? '/data'
 const STATIC = path.join(path.dirname(fileURLToPath(import.meta.url)), 'static')
@@ -26,7 +26,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
  * A page of the whole machine is placed at `global`: every session of the mod listens to it, as to a project page.
  */
 const pages = new Map()
-/** session id -> { title, label, seenAt, activeAt, startedAt } (startedAt: when its plugins last loaded, 0 when not known) */
+/** session id -> { title, label, project, seenAt, activeAt, startedAt } (project: the root it works in; startedAt: when its plugins last loaded, 0 when not known) */
 const sessions = new Map()
 const indexClients = new Set()
 let actionNo = Date.now()
@@ -91,7 +91,7 @@ const paramsOf = url => Object.fromEntries(['mod', 'session', 'scope', 'project'
 
 const sessionOf = id => {
   if (!sessions.has(id)) {
-    sessions.set(id, { title: '', label: '', seenAt: 0, activeAt: 0, startedAt: 0 })
+    sessions.set(id, { title: '', label: '', project: '', seenAt: 0, activeAt: 0, startedAt: 0 })
   }
 
   return sessions.get(id)
@@ -103,7 +103,7 @@ const save = page => {
     const known = sessionOf(session)
     const file = fileOf(page)
     fs.mkdirSync(path.dirname(file), { recursive: true })
-    fs.writeFileSync(`${file}.tmp`, JSON.stringify({ mod, session, scope, root, label, title, icon, html, state, badge, actions, updatedAt, sessionTitle: known.title, sessionLabel: known.label }))
+    fs.writeFileSync(`${file}.tmp`, JSON.stringify({ mod, session, scope, root, label, title, icon, html, state, badge, actions, updatedAt, sessionTitle: known.title, sessionLabel: known.label, sessionProject: known.project }))
     fs.renameSync(`${file}.tmp`, file)
   } catch (error) {
     console.error(`not saved: ${error.message}`)
@@ -152,6 +152,7 @@ const load = () => {
         const known = sessionOf(page.session)
         known.title ||= held.sessionTitle ?? ''
         known.label ||= held.sessionLabel ?? ''
+        known.project ||= held.sessionProject ?? ''
       }
     } catch (error) {
       console.error(`skipped ${name}: ${error.message}`)
@@ -212,7 +213,7 @@ const summary = () => {
     const isProject = isShared(page)
     const known = sessionOf(page.session)
     const entry = byPlace.get(page.session) ?? {
-      id: page.session, kind: page.scope, title: isProject ? page.label : known.title, label: isProject ? page.root : known.label, online: false, updatedAt: 0, pages: [], sessions: [],
+      id: page.session, kind: page.scope, title: isProject ? page.label : known.title, label: isProject ? page.root : known.label, project: isProject ? page.root : known.project, online: false, updatedAt: 0, pages: [], sessions: [],
     }
     const online = isOnline(page)
     entry.pages.push({ mod: page.mod, title: page.title, icon: page.icon, badge: page.badge, online, queued: page.actions.length, updatedAt: page.updatedAt })
@@ -310,12 +311,13 @@ const serveStatic = (res, name) => {
 /** Notes what a mod's request says of its session; true when the name shown for it changed. */
 const touchSession = body => {
   const known = sessionOf(body.session)
-  const before = `${known.title}|${known.label}`
+  const before = `${known.title}|${known.label}|${known.project}`
   known.title = typeof body.sessionTitle === 'string' ? body.sessionTitle : known.title
   known.label = typeof body.label === 'string' ? body.label : known.label
+  known.project = typeof body.sessionProject === 'string' && body.sessionProject.startsWith('/') ? body.sessionProject : known.project
   known.seenAt = Date.now()
 
-  return before !== `${known.title}|${known.label}`
+  return before !== `${known.title}|${known.label}|${known.project}`
 }
 
 /** Drops the actions the mod has received and tells the page they were delivered. */

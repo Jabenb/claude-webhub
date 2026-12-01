@@ -74,7 +74,7 @@ test('a session tells the hub its name and folder at its start', async (engine, 
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   await engine.session.start(START)
 
-  expect(held.requests.find(request => request.path === '/api/session')?.body).toEqual({ session: SESSION, label: 'shop/api', sessionTitle: 'Checkout redesign', isStart: true })
+  expect(held.requests.find(request => request.path === '/api/session')?.body).toEqual({ session: SESSION, label: 'shop/api', sessionTitle: 'Checkout redesign', sessionProject: expect.any(String), isStart: true })
   expect(held.runs.some(run => run[0] === 'docker')).toBe(false)
 })
 

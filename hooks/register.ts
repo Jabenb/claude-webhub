@@ -3,7 +3,7 @@ import type { Register } from 'claude-code'
 import type { Webhub, WebhubAction, WebhubScope } from '../types'
 
 /** What this plugin needs of the server; a running container whose number is lower is replaced. Kept equal to `API` in server/server.mjs. */
-export const SERVER_API = 6
+export const SERVER_API = 7
 const CONTAINER = 'claude-webhub'
 const IMAGE = 'node:20-alpine'
 const COMMAND = 'hub'
@@ -176,7 +176,7 @@ export const register: Register = (on, options) => {
       page: async ({ mod, scope, title, html, icon }) => {
         const isUp = await ensure()
         const who = await identify()
-        const answer = isUp ? await request('POST', '/api/page', { ...placeOf(who, mod, scope), title, html, icon: icon ?? '', label: who.label, sessionTitle: who.title }) : null
+        const answer = isUp ? await request('POST', '/api/page', { ...placeOf(who, mod, scope), title, html, icon: icon ?? '', label: who.label, sessionTitle: who.title, sessionProject: who.project }) : null
 
         return { isUp: answer !== null, url: answer === null ? hub.publicUrl : `${hub.publicUrl}${String(answer.path)}` }
       },
@@ -220,7 +220,7 @@ export const register: Register = (on, options) => {
      */
     const announce = async (isStart = false): Promise<void> => {
       const who = await identify()
-      await request('POST', '/api/session', { session: who.session, label: who.label, sessionTitle: who.title, ...(isStart ? { isStart: true } : {}) })
+      await request('POST', '/api/session', { session: who.session, label: who.label, sessionTitle: who.title, sessionProject: who.project, ...(isStart ? { isStart: true } : {}) })
     }
 
     /** Tells the hub the person wrote in this session: a project page's presses go to the live session written in last. */
